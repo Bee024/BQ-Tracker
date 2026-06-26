@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BigQuery Release Notes Dashboard & Tweet Composer</title>
+    <meta name="description" content="Stay up-to-date with the latest Google Cloud BigQuery release notes. Select updates and easily generate and share tweets directly from your dashboard.">
+    
+    <!-- Premium Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Icons (Lucide Icons) -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- Link CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Dashboard Stats -->
+        <aside class="sidebar" aria-label="Dashboard Statistics">
+            <div class="sidebar-brand">
+                <div class="logo-icon">
+                    <i data-lucide="database" class="icon-gradient"></i>
+                </div>
+                <div>
+                    <h2>BQ Tracker</h2>
+                    <span class="version-tag">v1.0.0</span>
+                </div>
+            </div>
+            
+            <nav class="sidebar-nav" aria-label="Sidebar Navigation">
+                <div class="nav-section">
+                    <span class="nav-section-title">Dashboard</span>
+                    <div class="stat-card" id="stat-total-card">
+                        <div class="stat-icon-wrapper purple">
+                            <i data-lucide="layers"></i>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-label">Total Updates</span>
+                            <span class="stat-val" id="stat-total">0</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="nav-section">
+                    <span class="nav-section-title">Breakdown</span>
+                    <div class="mini-stats">
+                        <div class="mini-stat-item" id="filter-stat-feature">
+                            <span class="mini-stat-dot feature-dot"></span>
+                            <span class="mini-stat-name">Features</span>
+                            <span class="mini-stat-count" id="count-feature">0</span>
+                        </div>
+                        <div class="mini-stat-item" id="filter-stat-change">
+                            <span class="mini-stat-dot change-dot"></span>
+                            <span class="mini-stat-name">Changes</span>
+                            <span class="mini-stat-count" id="count-change">0</span>
+                        </div>
+                        <div class="mini-stat-item" id="filter-stat-announcement">
+                            <span class="mini-stat-dot announcement-dot"></span>
+                            <span class="mini-stat-name">Announcements</span>
+                            <span class="mini-stat-count" id="count-announcement">0</span>
+                        </div>
+                        <div class="mini-stat-item" id="filter-stat-issue">
+                            <span class="mini-stat-dot issue-dot"></span>
+                            <span class="mini-stat-name">Issues</span>
+                            <span class="mini-stat-count" id="count-issue">0</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="sidebar-footer">
+                    <div class="gcp-status">
+                        <span class="status-indicator online"></span>
+                        <span class="gcp-label">BigQuery Feed Link</span>
+                    </div>
+                    <a href="https://docs.cloud.google.com/feeds/bigquery-release-notes.xml" target="_blank" class="external-feed-btn" id="btn-external-feed">
+                        <i data-lucide="external-link"></i> RSS Source
+                    </a>
+                </div>
+            </nav>
+        </aside>
+
+        <!-- Main Feed Window -->
+        <main class="main-content">
+            <!-- Header Bar -->
+            <header class="app-header">
+                <div class="header-title-area">
+                    <span class="header-pretitle">Google Cloud Platform</span>
+                    <h1 id="main-heading">BigQuery Release Notes</h1>
+                </div>
+                
+                <div class="header-actions">
+                    <button class="refresh-btn" id="btn-refresh" aria-label="Refresh release notes feed">
+                        <i data-lucide="rotate-cw" id="refresh-icon"></i>
+                        <span>Refresh Feed</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Dashboard Controls (Search & Filters) -->
+            <section class="controls-panel" aria-label="Filter and search controls">
+                <div class="search-box-wrapper">
+                    <i data-lucide="search" class="search-icon"></i>
+                    <input type="text" id="search-input" placeholder="Search updates by keyword (e.g. VECTOR_SEARCH, Gemini)..." aria-label="Search updates">
+                    <button class="clear-search-btn" id="btn-clear-search" aria-label="Clear search input">
+                        <i data-lucide="x"></i>
+                    </button>
+                </div>
+
+                <div class="filter-options-row">
+                    <div class="filter-pills" role="radiogroup" aria-label="Filter updates by type">
+                        <button class="filter-pill active" data-filter="all" role="radio" aria-checked="true" id="pill-all">All Updates</button>
+                        <button class="filter-pill" data-filter="Feature" role="radio" aria-checked="false" id="pill-feature">Features</button>
+                        <button class="filter-pill" data-filter="Change" role="radio" aria-checked="false" id="pill-change">Changes</button>
+                        <button class="filter-pill" data-filter="Announcement" role="radio" aria-checked="false" id="pill-announcement">Announcements</button>
+                        <button class="filter-pill" data-filter="Issue" role="radio" aria-checked="false" id="pill-issue">Issues</button>
+                    </div>
+                    
+                    <div class="sort-wrapper">
+                        <label for="sort-select">Sort By</label>
+                        <select id="sort-select" aria-label="Sort updates by order">
+                            <option value="newest">Newest First</option>
+                            <option value="oldest">Oldest First</option>
+                        </select>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Feed Content -->
+            <section class="feed-section" aria-label="Release notes feed list">
+                <!-- Skeleton Loader (displayed while loading) -->
+                <div class="skeleton-container" id="feed-skeleton">
+                    <div class="skeleton-card"></div>
+                    <div class="skeleton-card"></div>
+                    <div class="skeleton-card"></div>
+                </div>
+
+                <!-- Empty State (displayed when no results match filter/search) -->
+                <div class="empty-state-card hidden" id="feed-empty-state">
+                    <div class="empty-icon-wrapper">
+                        <i data-lucide="inbox"></i>
+                    </div>
+                    <h3>No matching updates found</h3>
+                    <p>Try refining your search query or choosing a different filter category.</p>
+                </div>
+
+                <!-- Actual Feed Cards -->
+                <div class="feed-grid" id="feed-grid-list">
+                    <!-- Cards will be dynamically inserted here -->
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Tweet Composer Modal -->
+    <div class="modal-overlay hidden" id="tweet-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="modal-card">
+            <div class="modal-header">
+                <div class="modal-title-wrapper">
+                    <i data-lucide="twitter" class="twitter-icon"></i>
+                    <h2 id="modal-title">Tweet Composer</h2>
+                </div>
+                <button class="close-modal-btn" id="btn-close-modal" aria-label="Close modal">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+            
+            <div class="modal-body">
+                <div class="source-ref-card">
+                    <span class="ref-label">Selected Update Source:</span>
+                    <div class="ref-meta">
+                        <span class="ref-date" id="tweet-ref-date">June 25, 2026</span>
+                        <span class="type-badge" id="tweet-ref-type">Feature</span>
+                    </div>
+                    <p class="ref-summary-text" id="tweet-ref-summary">VECTOR_SEARCH combined semantic search and lexical search support...</p>
+                </div>
+
+                <!-- Template selector for tweet creativity -->
+                <div class="template-selector-section">
+                    <span class="section-subtitle">Choose Tweet Style:</span>
+                    <div class="template-chips">
+                        <button class="template-chip active" data-style="spark" id="chip-style-spark">
+                            🚀 Exciting
+                        </button>
+                        <button class="template-chip" data-style="info" id="chip-style-info">
+                            📢 Informative
+                        </button>
+                        <button class="template-chip" data-style="tech" id="chip-style-tech">
+                            💻 Technical
+                        </button>
+                        <button class="template-chip" data-style="custom" id="chip-style-custom">
+                            ✍️ Custom
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Main Tweet Textarea -->
+                <div class="tweet-input-container">
+                    <textarea id="tweet-textarea" rows="5" maxlength="500" placeholder="What's happening?" aria-label="Tweet text"></textarea>
+                    
+                    <div class="tweet-counter-area">
+                        <div class="counter-ring-wrapper">
+                            <svg class="progress-ring" width="36" height="36">
+                                <circle class="progress-ring-bg" stroke="#1f2937" stroke-width="4" fill="transparent" r="14" cx="18" cy="18"/>
+                                <circle class="progress-ring-indicator" id="counter-indicator" stroke="#3b82f6" stroke-width="4" fill="transparent" r="14" cx="18" cy="18"/>
+                            </svg>
+                            <span class="counter-text" id="counter-text">280</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Character limit alert -->
+                <div class="character-warning hidden" id="char-warning">
+                    <i data-lucide="alert-triangle"></i>
+                    <span>Exceeds standard 280-character limit. It might be split or truncated.</span>
+                </div>
+            </div>
+            
+            <div class="modal-footer">
+                <button class="btn-secondary" id="btn-cancel-tweet">Cancel</button>
+                <button class="btn-primary tweet-intent-btn" id="btn-submit-tweet">
+                    <i data-lucide="twitter"></i> Share to Twitter
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Banner -->
+    <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+    <!-- Link JS -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
